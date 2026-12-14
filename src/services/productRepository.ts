@@ -117,7 +117,21 @@ export const repositorioApi: ProductRepository = {
 const clone = (p: Product): Product => ({ ...p });
 let products: Product[] = seedProducts.map(clone);
 
-export const repositorioMemoria: ProductRepository & { reset(): void } = {
+/** Línea de stock que devuelve inventario al descontar/reponer (igual que /stock/descontar). */
+export interface LineaStockMemoria {
+  codigo: string;
+  nombre: string;
+  cantidad: number;
+  precioUnitario: number;
+}
+
+export const repositorioMemoria: ProductRepository & {
+  reset(): void;
+  /** Descuenta stock de forma atómica (todo o nada), como POST /stock/descontar de inventario. */
+  descontarStock(items: { codigo: string; cantidad: number }[]): LineaStockMemoria[];
+  /** Devuelve stock (anulación), como POST /stock/reponer. */
+  reponerStock(items: { codigo: string; cantidad: number }[]): void;
+} = {
   async getCatalogo() {
     return products.map(clone);
   },
@@ -152,6 +166,28 @@ export const repositorioMemoria: ProductRepository & { reset(): void } = {
   },
   reset() {
     products = seedProducts.map(clone);
+  },
+  descontarStock(items) {
+    const lineas = items.map((i) => {
+      const p = products.find((x) => x.codigo === i.codigo.toUpperCase());
+      if (!p) throw new Error(`Producto ${i.codigo} no encontrado`);
+      if (p.stock < i.cantidad) {
+        throw new Error(`Stock insuficiente para ${p.nombre}: quedan ${p.stock} y pediste ${i.cantidad}`);
+      }
+      return { codigo: p.codigo, nombre: p.nombre, cantidad: i.cantidad, precioUnitario: p.precioVenta };
+    });
+    // Solo si todo alcanza se descuenta
+    products = products.map((p) => {
+      const l = lineas.find((x) => x.codigo === p.codigo);
+      return l ? { ...p, stock: p.stock - l.cantidad } : p;
+    });
+    return lineas;
+  },
+  reponerStock(items) {
+    products = products.map((p) => {
+      const i = items.find((x) => x.codigo.toUpperCase() === p.codigo);
+      return i ? { ...p, stock: p.stock + i.cantidad } : p;
+    });
   },
 };
 

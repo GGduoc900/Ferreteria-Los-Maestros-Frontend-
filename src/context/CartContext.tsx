@@ -3,8 +3,9 @@ import type { ReactNode } from 'react';
 import type { CartItem } from '../types/cart';
 import type { Product } from '../types/product';
 import {
-  agregarItem, cambiarCantidad, cantidadTotal, leerCarritoGuardado, quitarItem, totalCarrito,
+  agregarItem, cambiarCantidad, cantidadTotal, leerCarritoGuardado, quitarItem, sincronizarConCatalogo, totalCarrito,
 } from '../utils/cart';
+import type { CambioCarrito } from '../utils/cart';
 
 export const CLAVE_CARRITO = 'lm_carrito';
 
@@ -18,13 +19,15 @@ interface CartContextValue {
   quitar: (codigo: string) => void;
   vaciar: () => void;
   enCarrito: (codigo: string) => number;
+  /** Aplica precios y stock vigentes del catálogo. Devuelve lo que cambió (para avisar al cliente). */
+  sincronizar: (catalogo: Product[]) => CambioCarrito[];
 }
 
 /** Valor por defecto inerte: permite renderizar tarjetas sueltas (pruebas) sin proveedor. */
 const vacio: CartContextValue = {
   items: [], cantidad: 0, total: 0,
   agregar: () => undefined, cambiarCantidad: () => undefined, quitar: () => undefined,
-  vaciar: () => undefined, enCarrito: () => 0,
+  vaciar: () => undefined, enCarrito: () => 0, sincronizar: () => [],
 };
 
 const CartContext = createContext<CartContextValue>(vacio);
@@ -52,6 +55,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const cambiar = useCallback((c: string, n: number) => setItems((prev) => cambiarCantidad(prev, c, n)), []);
   const quitar = useCallback((c: string) => setItems((prev) => quitarItem(prev, c)), []);
   const vaciar = useCallback(() => setItems([]), []);
+  const sincronizar = useCallback((catalogo: Product[]) => {
+    const r = sincronizarConCatalogo(items, catalogo);
+    const distinto = (a: Product, b: Product | undefined) =>
+      !b || a.stock !== b.stock || a.precioVenta !== b.precioVenta || a.nombre !== b.nombre ||
+      a.imagen !== b.imagen || a.stockMinimo !== b.stockMinimo;
+    if (r.cambios.length > 0 || r.items.some((i, n) => distinto(i.product, items[n]?.product))) setItems(r.items);
+    return r.cambios;
+  }, [items]);
 
   const value = useMemo<CartContextValue>(
     () => ({
@@ -63,8 +74,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       quitar,
       vaciar,
       enCarrito: (codigo) => items.find((i) => i.product.codigo === codigo)?.cantidad ?? 0,
+      sincronizar,
     }),
-    [items, agregar, cambiar, quitar, vaciar],
+    [items, agregar, cambiar, quitar, vaciar, sincronizar],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

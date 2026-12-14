@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useAvisosAdmin } from '../../context/AvisosAdminContext';
 import { useCart } from '../../context/CartContext';
 
 export function AppNavbar() {
   const [open, setOpen] = useState(false);
   const { usuario, tieneRol, cerrarSesion } = useAuth();
   const { cantidad } = useCart();
+  const avisos = useAvisosAdmin();
   const navigate = useNavigate();
 
   const close = () => setOpen(false);
@@ -95,14 +97,28 @@ export function AppNavbar() {
             {/* El enlace de administración solo existe para el rol ADMIN */}
             {tieneRol('ADMIN') && (
               <li className="nav-item">
-                <NavLink to="/admin" className={linkClass} onClick={close}>
+                {/* El nombre accesible se mantiene "Administración"; los pendientes se describen aparte */}
+                <NavLink
+                  to="/admin" className={linkClass} onClick={close} aria-label="Administración"
+                  aria-describedby={avisos.total > 0 ? 'avisos-admin' : undefined}
+                >
                   Administración
+                  {avisos.total > 0 && (
+                    <span id="avisos-admin" className="badge rounded-pill lm-cart-badge ms-1" title="Pendientes: mensajes sin leer, pagos por confirmar y pedidos por atender">
+                      {avisos.total}<span className="visually-hidden"> pendientes</span>
+                    </span>
+                  )}
                 </NavLink>
               </li>
             )}
 
             {usuario ? (
               <>
+                <li className="nav-item">
+                  <NavLink to="/mis-pedidos" className={linkClass} onClick={close}>
+                    Mis pedidos
+                  </NavLink>
+                </li>
                 <li className="nav-item">
                   <NavLink to="/mi-cuenta" className={linkClass} onClick={close} title={`${usuario.correo} (${usuario.rol})`}>
                     Mi cuenta

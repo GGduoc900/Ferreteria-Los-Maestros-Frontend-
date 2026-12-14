@@ -17,9 +17,11 @@ export const API = {
   proveedores: `${BASE}/api/proveedores`, // 3007
 } as const;
 
+/** Modo demo sin backend (VITE_FUENTE_DATOS=memoria en .env.local). */
+export const modoDemo = import.meta.env.VITE_FUENTE_DATOS === 'memoria';
+
 /**
- * Las pruebas (Vitest) y el modo demo (VITE_FUENTE_DATOS=memoria) usan datos en memoria
- * en vez de la API, para funcionar sin los microservicios encendidos.
+ * Las pruebas (Vitest) y el modo demo usan datos en memoria en vez de la API, para funcionar sin
+ * los microservicios encendidos.
  */
-export const usarDatosEnMemoria =
-  import.meta.env.MODE === 'test' || import.meta.env.VITE_FUENTE_DATOS === 'memoria';
+export const usarDatosEnMemoria = import.meta.env.MODE === 'test' || modoDemo;

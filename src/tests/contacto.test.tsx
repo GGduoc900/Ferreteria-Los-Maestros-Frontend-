@@ -37,6 +37,7 @@ describe('Contacto (formulario controlado + validación)', () => {
     expect(screen.queryByText('El nombre es obligatorio.')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }));
     expect(screen.getByText('El nombre es obligatorio.')).toBeInTheDocument();
+    expect(screen.getByText('El correo es obligatorio para poder responderte.')).toBeInTheDocument();
     expect(screen.getByText('El mensaje es obligatorio.')).toBeInTheDocument();
     expect(screen.getByLabelText('Mensaje')).toHaveAttribute('aria-invalid', 'true');
   });
@@ -44,7 +45,7 @@ describe('Contacto (formulario controlado + validación)', () => {
   it('CONDICIONAL: un correo inválido muestra error y no envía', async () => {
     renderContacto();
     await userEvent.type(screen.getByLabelText('Nombre completo'), 'Juan Pérez');
-    await userEvent.type(screen.getByLabelText('Correo (opcional)'), 'juan@correo');
+    await userEvent.type(screen.getByLabelText('Correo'), 'juan@correo');
     await userEvent.type(screen.getByLabelText('Mensaje'), 'Hola');
     await userEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }));
     expect(screen.getByText('Ingresa un correo válido.')).toBeInTheDocument();
@@ -57,6 +58,8 @@ describe('Contacto (formulario controlado + validación)', () => {
     const nombre = screen.getByLabelText('Nombre completo');
     await userEvent.type(nombre, 'Juan Pérez');
     expect(nombre).toHaveValue('Juan Pérez');
+    await userEvent.type(screen.getByLabelText('Correo'), 'juan@correo.cl');
+    await userEvent.selectOptions(screen.getByLabelText('Asunto'), 'Cotización');
     await userEvent.type(screen.getByLabelText('Mensaje'), 'Necesito cotizar cemento');
     await userEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('¡Gracias!');
@@ -64,7 +67,7 @@ describe('Contacto (formulario controlado + validación)', () => {
     // Llama al microservicio de notificaciones a través del proxy /api/notificaciones
     expect(fetchMock).toHaveBeenCalledWith('/api/notificaciones/contacto', expect.objectContaining({ method: 'POST' }));
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
-      nombre: 'Juan Pérez', correo: null, asunto: 'Consulta desde el sitio web', mensaje: 'Necesito cotizar cemento',
+      nombre: 'Juan Pérez', correo: 'juan@correo.cl', telefono: null, asunto: 'Cotización', mensaje: 'Necesito cotizar cemento',
     });
   });
 
@@ -72,6 +75,7 @@ describe('Contacto (formulario controlado + validación)', () => {
     fetchMock.mockImplementation(() => Promise.resolve(new Response('', { status: 500 })));
     renderContacto();
     await userEvent.type(screen.getByLabelText('Nombre completo'), 'Ana');
+    await userEvent.type(screen.getByLabelText('Correo'), 'ana@correo.cl');
     await userEvent.type(screen.getByLabelText('Mensaje'), 'Hola');
     await userEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }));
     expect(await screen.findByText(/No pudimos enviar tu mensaje/)).toBeInTheDocument();
@@ -81,6 +85,7 @@ describe('Contacto (formulario controlado + validación)', () => {
   it('ESTADO: al volver a escribir se oculta el mensaje de éxito', async () => {
     renderContacto();
     await userEvent.type(screen.getByLabelText('Nombre completo'), 'Ana');
+    await userEvent.type(screen.getByLabelText('Correo'), 'ana@correo.cl');
     await userEvent.type(screen.getByLabelText('Mensaje'), 'Hola');
     await userEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }));
     expect(await screen.findByText(/¡Gracias!/)).toBeInTheDocument();
@@ -90,13 +95,22 @@ describe('Contacto (formulario controlado + validación)', () => {
 });
 
 describe('validateContact (lógica)', () => {
-  const base = { ...EMPTY_CONTACT, nombre: 'Ana', mensaje: 'Hola' };
+  const base = { ...EMPTY_CONTACT, nombre: 'Ana', correo: 'ana@correo.cl', mensaje: 'Hola' };
 
-  it('datos mínimos válidos no producen errores (correo opcional)', () => {
+  it('datos mínimos válidos no producen errores (teléfono opcional)', () => {
     expect(validateContact(base)).toEqual({});
   });
 
-  it('el correo, si viene, debe tener usuario, @, dominio y punto', () => {
+  it('el correo es obligatorio: la tienda responde por correo', () => {
+    expect(validateContact({ ...base, correo: '' }).correo).toBe('El correo es obligatorio para poder responderte.');
+  });
+
+  it('el teléfono, si viene, debe tener entre 8 y 12 dígitos', () => {
+    expect(validateContact({ ...base, telefono: '123' }).telefono).toBeTruthy();
+    expect(validateContact({ ...base, telefono: '+56 9 1234 5678' }).telefono).toBeUndefined();
+  });
+
+  it('el correo debe tener usuario, @, dominio y punto', () => {
     expect(validateContact({ ...base, correo: 'ana@correo' }).correo).toBe('Ingresa un correo válido.');
     expect(validateContact({ ...base, correo: 'ana@correo.cl' }).correo).toBeUndefined();
   });

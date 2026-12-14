@@ -105,3 +105,8 @@ export function useAuth(): AuthContextValue {
   if (!ctx) throw new Error('useAuth debe usarse dentro de <AuthProvider>');
   return ctx;
 }
+
+/** Igual que useAuth, pero devuelve null fuera de <AuthProvider> (componentes que funcionan sin sesión). */
+export function useAuthOpcional(): AuthContextValue | null {
+  return useContext(AuthContext);
+}

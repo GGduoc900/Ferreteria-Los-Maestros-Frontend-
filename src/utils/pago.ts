@@ -66,13 +66,31 @@ export function vencimientoValido(valor: string, hoy = new Date()): boolean {
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function validarPago(v: PagoValues, hoy = new Date()): PagoErrors {
-  const e: PagoErrors = {};
+/** Valores del bloque "Método de pago" (también se usa para reintentar el pago de un pedido). */
+export type MetodoPagoValues = Pick<PagoValues, 'metodo' | 'numeroTarjeta' | 'titularTarjeta' | 'vencimiento' | 'cvv' | 'cuotas'>;
 
+export const METODO_PAGO_VACIO: MetodoPagoValues = {
+  metodo: '', numeroTarjeta: '', titularTarjeta: '', vencimiento: '', cvv: '', cuotas: '1',
+};
+
+/** Valida los datos del comprador (nombre, correo y teléfono). */
+export function validarDatosComprador(v: Pick<PagoValues, 'nombre' | 'correo' | 'telefono'>): PagoErrors {
+  const e: PagoErrors = {};
   if (v.nombre.trim().length < 3) e.nombre = 'Ingresa tu nombre completo.';
   if (!CORREO.test(v.correo.trim())) e.correo = 'Ingresa un correo válido.';
   const tel = soloDigitos(v.telefono);
   if (tel.length < 8 || tel.length > 12) e.telefono = 'Ingresa un teléfono válido (ej: +56 9 1234 5678).';
+  return e;
+}
+
+/** Datos completos del pago: comprador + método. */
+export function validarPago(v: PagoValues, hoy = new Date()): PagoErrors {
+  return { ...validarDatosComprador(v), ...validarMetodoPago(v, hoy) };
+}
+
+/** Valida solo el método elegido y, si es tarjeta, sus datos (Luhn, vencimiento, CVV). */
+export function validarMetodoPago(v: MetodoPagoValues, hoy = new Date()): PagoErrors {
+  const e: PagoErrors = {};
 
   if (!v.metodo) {
     e.metodo = 'Elige un método de pago.';
@@ -94,4 +112,17 @@ export function validarPago(v: PagoValues, hoy = new Date()): PagoErrors {
     }
   }
   return e;
+}
+/** Convierte lo elegido en el formulario en la solicitud para el servicio de pagos. */
+export function solicitudDePago(v: MetodoPagoValues, monto: number) {
+  const codigo = (
+    { credito: 'TARJETA_CREDITO', debito: 'TARJETA_DEBITO', transferencia: 'TRANSFERENCIA', tienda: 'EN_TIENDA' } as const
+  )[v.metodo as MetodoPago];
+  return {
+    metodo: codigo,
+    monto,
+    tarjeta: esTarjeta(v.metodo)
+      ? { numero: v.numeroTarjeta, marca: detectarMarca(v.numeroTarjeta), cuotas: v.metodo === 'credito' ? Number(v.cuotas) || 1 : 1 }
+      : undefined,
+  };
 }

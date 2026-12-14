@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../App';
 import { seedProducts } from '../data/seedProducts';
+import { pedidoService } from '../services/pedidoService';
 import { productRepository } from '../services/productRepository';
 import {
   agregarItem, cambiarCantidad, cantidadTotal, leerCarritoGuardado, quitarItem, totalCarrito,
@@ -76,7 +77,11 @@ describe('Pago: validaciones', () => {
 });
 
 describe('Carrito y pago: flujo en la interfaz', () => {
-  beforeEach(() => productRepository.reset());
+  beforeEach(() => {
+    productRepository.reset();
+    pedidoService.reset();
+    sessionStorage.clear();
+  });
 
   it('agregar desde el catálogo actualiza la insignia y aparece en el carrito', async () => {
     renderAt('/');
@@ -112,8 +117,10 @@ describe('Carrito y pago: flujo en la interfaz', () => {
     await userEvent.click(screen.getByRole('radio', { name: /Transferencia bancaria/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar pedido' }));
 
-    expect(await screen.findByTestId('numero-pedido')).toHaveTextContent(/^LM-\d{6}-\d{4}$/);
-    expect(screen.getByText('Pendiente de pago')).toBeInTheDocument();
+    expect(await screen.findByTestId('numero-pedido')).toHaveTextContent(/^B-\d{6}$/);
+    // Insignia del pedido + paso actual del seguimiento; el pago queda por confirmar (transferencia)
+    expect(screen.getByText('Pendiente de pago', { selector: '.badge' })).toBeInTheDocument();
+    expect(screen.getByText('Pago por confirmar')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Carrito' })).toBeInTheDocument(); // sin insignia: carrito vacío
   });
 

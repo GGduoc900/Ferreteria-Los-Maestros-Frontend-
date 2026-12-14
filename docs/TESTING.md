@@ -16,8 +16,9 @@ npm run report    # pruebas + cobertura + reports/test-results.json
 ```
 
 ## Resultados (última ejecución)
-- **12 archivos de prueba, 95 pruebas, 95 aprobadas, 0 fallidas.**
-- Cobertura: sentencias 99,64 %, ramas 98,85 %, funciones 100 %, líneas 100 %.
+- **17 archivos de prueba, 177 pruebas, 177 aprobadas, 0 fallidas.**
+- Cobertura: sentencias 87,25 %, ramas 77,14 %, funciones 85,4 %, líneas 90,25 %.
+  (Bajó respecto de la versión sin compras porque se agregaron muchas pantallas y ramas de error; ver "Límites".)
 
 ## Las 15 pruebas documentadas (`src/tests/rubrica.test.tsx`)
 Escritas con el estilo visto en clases (`test`, `expect`, `render`, `screen`, `fireEvent`, `vi`).
@@ -51,9 +52,13 @@ Escritas con el estilo visto en clases (`test`, `expect`, `render`, `screen`, `f
 | `ProductTable.test.tsx` | 4 | Una fila por producto, `onDelete` con el código, lista vacía, tarjetas con enlace |
 | `image.test.tsx` | 6 | Foto por convención, imagen de relleno al fallar, texto alternativo, validación del campo imagen |
 | `pages.test.tsx` | 12 | Catálogo, filtros, detalle por parámetro, 404, menú hamburguesa, CREATE/UPDATE/DELETE en la interfaz |
-| `contacto.test.tsx` | 8 | Formulario de contacto: errores condicionales, correo inválido, envío exitoso y limpieza, validación de largos |
+| `contacto.test.tsx` | 10 | Formulario de contacto: correo obligatorio (la tienda responde por correo), teléfono opcional, asunto, envío exitoso y limpieza, error del backend, validación de largos |
 | `navegacion.test.tsx` | 8 | Enlaces del menú, enlace activo, cierre del menú al navegar, Nosotros, Ubicación, 404, **clases responsivas de Bootstrap** |
 | `autenticacion.test.tsx` | 21 | **JWT y sesión** (decodificar, vencido, persistencia al recargar, rol leído del token, login/logout, cierre automático al vencer), **rutas protegidas** (sin sesión → login, volver a la página pedida, CLIENTE → acceso denegado, menú y botones por rol) y **cliente HTTP** (Bearer solo en rutas protegidas, 401 cierra sesión, mensaje `{error}` del backend, servidor apagado) |
+| `carrito.test.tsx` | 12 | Lógica del carrito (stock máximo, totales, datos corruptos), validación de tarjeta (Luhn, vencimiento, CVV) y flujo: agregar → carrito → pago con transferencia → comprobante |
+| `pedidos.test.tsx` | 22 | **Reglas de compra** (precio del inventario, reserva y devolución de stock, despacho y comunas, tarjeta rechazada y reintento, transferencia pendiente, doble pago, monto, efectivo solo tienda, privacidad entre clientes, solo últimos 4 dígitos) y **flujos**: Comprar ahora, pago con tarjeta, rechazo + reintento sobre el mismo pedido, despacho, Mis pedidos + pagar pendiente, anular, carrito que avisa productos agotados |
+| `admin.test.tsx` | 11 | **Pedidos (ADMIN)**: lista con pagos por confirmar, confirmar transferencia y avanzar hasta entregado, rechazo con motivo, anulación con devolución de stock, CLIENTE sin acceso. **Mensajes**: bandeja, filtros y búsqueda, abrir = leído, responder con plantilla (correo simulado), respuesta vacía, archivar, contador del menú |
+| `api.test.ts` | 13 | **Contrato con los microservicios** (`fetch` simulado): rutas, métodos, `Authorization: Bearer`, cuerpos JSON de ventas, pagos y notificaciones; sin precios ni número de tarjeta en lo enviado; 404 → "no existe"; mensajes de error 409/503 del backend |
 | `estado-mocks.test.tsx` | 12 | Estado del formulario al escribir, props en modo edición, eventos de `SearchFilters` y `ConfirmBox`, `Badge`, `formatCLP`, **mocks con `vi.spyOn`** del repositorio (datos simulados y error simulado) |
 
 ## Clasificación según la propuesta del docente
@@ -80,6 +85,6 @@ Escritas con el estilo visto en clases (`test`, `expect`, `render`, `screen`, `f
 - **Incluidos:** todo el resto de `src/`.
 
 ## Límites
-- Ramas no cubiertas (2): la guarda `if (!pendingDelete) return` de `AdminPage` (no se puede alcanzar desde la interfaz) y el mensaje genérico de `ProductFormPage` cuando lo lanzado no es un objeto `Error`. Son protecciones defensivas.
-- Los datos viven en memoria: se reinician al recargar la página. No hay pruebas contra una API real (aún no existe).
+- Lo menos cubierto son ramas de error poco probables (servicio caído al confirmar un pago, error al archivar un mensaje) y la persistencia del modo demo en `localStorage`.
+- Las pruebas de interfaz usan los repositorios en memoria, que replican las reglas de los microservicios. La conexión real se cubre con `api.test.ts` (contrato) y con `solicitudes.http` del backend; no hay pruebas automáticas contra los microservicios encendidos.
 - Una cobertura alta no garantiza calidad: cada prueba comprueba un resultado explícito (`expect`), no solo ejecuta el código.

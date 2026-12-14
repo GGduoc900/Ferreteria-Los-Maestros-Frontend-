@@ -50,3 +50,46 @@ export function leerCarritoGuardado(crudo: string | null): CartItem[] {
     return [];
   }
 }
+
+/** Cambio detectado al comparar el carrito con el catálogo vigente. */
+export interface CambioCarrito {
+  codigo: string;
+  nombre: string;
+  tipo: 'precio' | 'stock' | 'agotado' | 'eliminado';
+  antes?: number;
+  ahora?: number;
+}
+
+/**
+ * Actualiza el carrito con los precios y el stock vigentes del catálogo (pueden haber cambiado desde
+ * que se agregó el producto, o el carrito puede venir de otra visita). Quita lo agotado o eliminado
+ * y ajusta cantidades al stock disponible. Devuelve el carrito nuevo y la lista de cambios.
+ */
+export function sincronizarConCatalogo(
+  items: CartItem[],
+  catalogo: Product[],
+): { items: CartItem[]; cambios: CambioCarrito[] } {
+  const cambios: CambioCarrito[] = [];
+  const nuevos: CartItem[] = [];
+  for (const i of items) {
+    const actual = catalogo.find((p) => p.codigo === i.product.codigo);
+    if (!actual) {
+      cambios.push({ codigo: i.product.codigo, nombre: i.product.nombre, tipo: 'eliminado' });
+      continue;
+    }
+    const max = maxCantidad(actual);
+    if (max === 0) {
+      cambios.push({ codigo: actual.codigo, nombre: actual.nombre, tipo: 'agotado' });
+      continue;
+    }
+    if (actual.precioVenta !== i.product.precioVenta) {
+      cambios.push({ codigo: actual.codigo, nombre: actual.nombre, tipo: 'precio', antes: i.product.precioVenta, ahora: actual.precioVenta });
+    }
+    const cantidad = Math.min(i.cantidad, max);
+    if (cantidad < i.cantidad) {
+      cambios.push({ codigo: actual.codigo, nombre: actual.nombre, tipo: 'stock', antes: i.cantidad, ahora: cantidad });
+    }
+    nuevos.push({ product: { ...i.product, ...actual }, cantidad });
+  }
+  return { items: nuevos, cambios };
+}

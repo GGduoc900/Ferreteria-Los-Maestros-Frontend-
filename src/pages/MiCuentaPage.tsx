@@ -39,7 +39,8 @@ export function MiCuentaPage() {
             <dd className="col-sm-8"><Badge variant={usuario.rol === 'ADMIN' ? 'warning' : 'success'}>{usuario.rol}</Badge></dd>
             {exp && (<><dt className="col-sm-4">Sesión válida hasta</dt><dd className="col-sm-8">{new Date(exp * 1000).toLocaleString('es-CL')}</dd></>)}
           </dl>
-          <div className="d-flex gap-2">
+          <div className="d-flex flex-wrap gap-2">
+            <Link to="/mis-pedidos" className="btn btn-primary">Mis pedidos</Link>
             {usuario.rol === 'ADMIN' && <Link to="/admin" className="btn btn-outline-primary">Ir a administración</Link>}
             <Button variant="outline-secondary" onClick={cerrarSesion}>Cerrar sesión</Button>
           </div>

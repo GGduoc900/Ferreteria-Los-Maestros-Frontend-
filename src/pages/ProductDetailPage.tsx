@@ -6,6 +6,7 @@ import { ProductImage } from '../components/atoms/ProductImage';
 import { SoloRol } from '../components/atoms/SoloRol';
 import { getProductImage } from '../utils/image';
 import { AddToCartButton } from '../components/molecules/AddToCartButton';
+import { ComprarAhoraButton } from '../components/molecules/ComprarAhoraButton';
 import { StockBadge } from '../components/molecules/StockBadge';
 import { useCart } from '../context/CartContext';
 import { useProducto } from '../hooks/useProducts';
@@ -67,6 +68,7 @@ export function ProductDetailPage() {
                   />
                 </div>
                 <AddToCartButton product={product} cantidad={cantidad} className="btn btn-primary" />
+                <ComprarAhoraButton product={product} cantidad={cantidad} className="btn btn-outline-primary" />
                 {enCarrito(product.codigo) > 0 && (
                   <Link to="/carrito" className="btn btn-outline-primary">
                     Ver carrito ({enCarrito(product.codigo)})

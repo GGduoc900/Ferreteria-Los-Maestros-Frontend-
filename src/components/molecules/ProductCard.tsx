@@ -4,6 +4,7 @@ import { formatCLP } from '../../utils/format';
 import { getProductImage } from '../../utils/image';
 import { ProductImage } from '../atoms/ProductImage';
 import { AddToCartButton } from './AddToCartButton';
+import { ComprarAhoraButton } from './ComprarAhoraButton';
 import { StockBadge } from './StockBadge';
 
 interface ProductCardProps {
@@ -24,7 +25,8 @@ export function ProductCard({ product }: ProductCardProps) {
         <div className="mb-3"><StockBadge product={product} /></div>
         <div className="d-grid gap-2 mt-auto">
           <AddToCartButton product={product} />
-          <Link to={`/producto/${product.codigo}`} className="btn btn-outline-primary btn-sm">
+          <ComprarAhoraButton product={product} />
+          <Link to={`/producto/${product.codigo}`} className="btn btn-link btn-sm">
             Ver detalle
           </Link>
         </div>

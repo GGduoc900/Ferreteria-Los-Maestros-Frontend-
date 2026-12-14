@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Alert } from '../components/atoms/Alert';
 import { Cargando } from '../components/atoms/Cargando';
+import { AdminTabs } from '../components/molecules/AdminTabs';
 import { ConfirmBox } from '../components/molecules/ConfirmBox';
 import { SearchFilters } from '../components/molecules/SearchFilters';
 import { ProductTable } from '../components/organisms/ProductTable';
@@ -36,6 +37,7 @@ export function AdminPage() {
 
   return (
     <>
+      <AdminTabs />
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
           <span className="lm-eyebrow mb-1" style={{ background: "#fdeee0", color: "#c1600f" }}>Panel</span>
